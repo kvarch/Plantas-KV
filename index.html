@@ -216,6 +216,17 @@ dialog.wide{width:min(96vw,820px);max-width:min(96vw,820px);max-height:94vh;over
 dialog.wide form{display:flex;flex-direction:column;max-height:calc(94vh - 40px)}
 .dx-prev{flex:none;height:min(34vh,280px);border:1px solid var(--md-sys-color-outline-variant);background:#fff}
 .dx-scroll{flex:1 1 auto;min-height:0;overflow:auto;padding-right:4px;margin-top:8px}
+.ly-list{display:flex;flex-direction:column;border:1px solid var(--md-sys-color-outline-variant)}
+.ly-row{display:flex;flex-direction:column;border-bottom:1px solid var(--md-sys-color-outline-variant);padding:2px 0}
+.ly-row:last-child{border-bottom:0}
+.ly-row.active{background:var(--md-sys-color-primary-container)}
+.ly-top{display:flex;align-items:center;gap:2px;min-width:0}
+.ly-col{width:32px;height:32px;padding:1px;flex:none;border:1px solid var(--md-sys-color-outline);background:none;margin:0 4px}
+.ly-name{flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;background:none;border:0;padding:0 6px;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.ly-name:focus-visible{outline:3px solid var(--md-sys-color-primary);outline-offset:-3px}
+.ly-nm{font-weight:600;font-size:13px;max-width:100%;word-break:break-all;line-height:1.25}
+.ly-name small{font-size:11px;color:var(--md-sys-color-on-surface-variant)}
+.ly-act{display:flex;justify-content:flex-end;gap:2px;padding-right:2px}
 dialog::backdrop{background:rgb(0 0 0 / .35)}
 dialog h2{margin:0 0 12px;font-size:16px;font-weight:600}
 .toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:var(--md-sys-color-inverse-surface);color:var(--md-sys-color-inverse-on-surface);padding:12px 18px;font-size:13px;z-index:60;display:none;max-width:90vw}
@@ -315,12 +326,13 @@ dialog h2{margin:0 0 12px;font-size:16px;font-weight:600}
       <button class="dock-tab" role="tab" id="dt-props" aria-controls="p-props" aria-selected="true" data-panel="props"><span data-icon="sliders"></span>Ajustes</button>
       <button class="dock-tab" role="tab" id="dt-sheets" aria-controls="p-sheets" aria-selected="false" data-panel="sheets"><span data-icon="layers"></span>Folhas</button>
       <button class="dock-tab" role="tab" id="dt-lib" aria-controls="p-lib" aria-selected="false" data-panel="lib"><span data-icon="book"></span>Biblio.</button>
-      <button class="dock-tab" role="tab" id="dt-areas" aria-controls="p-areas" aria-selected="false" data-panel="areas"><span data-icon="table"></span>Áreas</button>
+      <button class="dock-tab" role="tab" id="dt-layers" aria-controls="p-layers" aria-selected="false" data-panel="layers"><span data-icon="layers"></span>Layers</button><button class="dock-tab" role="tab" id="dt-areas" aria-controls="p-areas" aria-selected="false" data-panel="areas"><span data-icon="table"></span>Áreas</button>
     </div>
     <div class="dock-body">
       <section class="panel" id="p-props" role="tabpanel" aria-labelledby="dt-props"></section>
       <section class="panel" id="p-sheets" role="tabpanel" aria-labelledby="dt-sheets" hidden></section>
       <section class="panel" id="p-lib" role="tabpanel" aria-labelledby="dt-lib" hidden></section>
+      <section class="panel" id="p-layers" role="tabpanel" aria-labelledby="dt-layers" hidden></section>
       <section class="panel" id="p-areas" role="tabpanel" aria-labelledby="dt-areas" hidden></section>
     </div>
   </aside>
@@ -341,7 +353,7 @@ dialog h2{margin:0 0 12px;font-size:16px;font-weight:600}
   <span class="coords" id="coords" aria-live="off">x 0,00 · y 0,00</span>
   <div class="typed-wrap"><label for="typed" id="typed-lbl">Medida</label><input class="inp" id="typed" type="text" inputmode="decimal" autocomplete="off" placeholder="digite…" aria-describedby="status-msg"></div>
   <span class="status-msg" id="status-msg" role="status" aria-live="polite"></span>
-  <span class="footer-ver" id="footer-ver">Beta - V32 · © 2026 Königsberger Vannucchi</span>
+  <span class="footer-ver" id="footer-ver">Beta - V33 · © 2026 Königsberger Vannucchi</span>
 </footer>
 </div>
 
@@ -383,7 +395,7 @@ dialog h2{margin:0 0 12px;font-size:16px;font-weight:600}
 </script>
 <script type="module">
 /* KV Manchas — Beta V30 · © 2026 Königsberger Vannucchi */
-const VERSION = 'V32';
+const VERSION = 'V33';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -622,6 +634,15 @@ const gridO = () => S.doc.settings.gridO || [0, 0];
 const toGrid = p => rotP(sub(p, gridO()), [0, 0], -gridAng());
 const fromGrid = q => add(rotP(q, [0, 0], gridAng()), gridO());
 
+/* ---------- layers ---------- */
+const DEF_LAYER = 'Padrão';
+const layerOf = e => (e && e.layer) || DEF_LAYER;
+function layersList() { if (!Array.isArray(S.doc.layers) || !S.doc.layers.length) S.doc.layers = [{ name: DEF_LAYER, color: '#8a8a8a', hidden: false, locked: false }]; return S.doc.layers; }
+const layerGet = n => layersList().find(l => l.name === n) || null;
+function ensureLayer(n, color) { if (!n) return; if (!layerGet(n)) layersList().push({ name: n, color: color || '#8a8a8a', hidden: false, locked: false }); }
+const layerVisible = e => { if (S.editBlock) return true; const l = layerGet(layerOf(e)); return !(l && l.hidden); };
+const layerLocked = e => { if (S.editBlock) return false; const l = layerGet(layerOf(e)); return !!(l && l.locked); };
+const visEls = () => els().filter(layerVisible);
 /* ---------- histórico / persistência ---------- */
 function snapshot() { return JSON.stringify(S.doc); }
 function pushHist() { const j = snapshot(); if (S.hist.length && S.hist[S.hist.length - 1] === j) return; S.hist.push(j); let tot = 0; for (let i = S.hist.length - 1; i >= 0; i--) { tot += S.hist[i].length; if (tot > 24e6 || S.hist.length - i > 120) { S.hist.splice(0, i + 1); break; } } S.redo.length = 0; }
@@ -656,11 +677,11 @@ function expandList(list, M = MI) { const out = []; list.forEach(e => expandEl(e
 let CACHE = null; const invalidate = () => { CACHE = null; ARCH = null; GEN = null; NBRC = null; };
 function cache() {
   if (CACHE) return CACHE;
-  const prims = expandList(els()).filter(p => p.t !== 'guide');
+  const prims = expandList(visEls()).filter(p => p.t !== 'guide');
   const ref = [];
   if (S.editBlock && S.editCtx) { const sh = S.doc.sheets.find(s => s.id === S.editCtx.sheet); if (sh) ref.push(...expandList(sh.els.filter(e => e.id !== S.editCtx.inst), mInv(S.editCtx.M)).filter(p => p.t !== 'guide' && p.t !== 'dim').map(p => (p._top = '__ref', p))); }
   if (!S.editBlock) S.doc.sheets.forEach(sh => { if (sh.trace && sh.id !== sheet().id) ref.push(...expandList(sh.els).filter(p => p.t !== 'guide' && p.t !== 'dim').map(p => (p._top = '__ref', p))); });
-  const guides = els().filter(e => e.t === 'guide');
+  const guides = visEls().filter(e => e.t === 'guide');
   const verts = [], mids = [], segs = [], centers = [], wallR = [];
   const addGeom = (p, isRef) => {
     if (p.t === 'dim') { const n = perpL(nrm(sub(p.p2, p.p1))); const A = add(p.p1, mul(n, p.off || 0)), B = add(p.p2, mul(n, p.off || 0)); segs.push({ a: A, b: B, top: p._top }); verts.push({ p: p.p1, top: p._top }, { p: p.p2, top: p._top }, { p: A, top: p._top }, { p: B, top: p._top }); mids.push({ p: mid(A, B), top: p._top }); return; }
@@ -776,7 +797,7 @@ function renderAll() {
   const hide = S.op && S.op.hideSel ? S.sel : null;
   if (S.mode === 'arch') $('#g-els').innerHTML = renderArch();
   else if (S.mode === 'geral') { const GM = gen(); $('#g-els').innerHTML = GM.map(g => `<path d="${mpPath(g.mp)}" fill="${usageColor(g.usage) || '#cfcfcf'}" fill-opacity="${g.kind === 'varanda' ? 0.45 : 0.6}" fill-rule="evenodd" stroke="${S.genSel.has(g.key) ? PRI : '#1b1b1b'}" stroke-width="${S.genSel.has(g.key) ? 3.5 : g.kind === 'varanda' ? 1.2 : 1.8}" vector-effect="non-scaling-stroke" stroke-linejoin="miter"/>`).join('') + els().filter(e => e.role === 'shaft').map(e => elMarkup(e, { fill: 'none' })).join(''); }
-  else { let mh = els().map(e => hide && hide.has(e.id) ? elMarkup(e, { op: .25, fo: .15, stroke: '#9aa3a6' }) : elMarkup(e)).join(''); if (S.doc.settings.showEnv) { const GM = GEN || (scheduleGen(), []); if (GM.length) mh += GM.filter(g => g.kind !== 'varanda').map(g => `<path d="${mpPath(g.mp)}" fill="none" stroke="#1b1b1b" stroke-width="2" stroke-dasharray="7 3 1.5 3" vector-effect="non-scaling-stroke" opacity="1"/>`).join(''); const A = { env: [] }; if (A.env.length) mh += `<path d="${mpPath(A.env)}" fill="none" stroke="#1b1b1b" stroke-width="1.2" stroke-dasharray="7 3 1.5 3" vector-effect="non-scaling-stroke" opacity=".8"/>`; } $('#g-els').innerHTML = mh; }
+  else { let mh = visEls().map(e => hide && hide.has(e.id) ? elMarkup(e, { op: .25, fo: .15, stroke: '#9aa3a6' }) : elMarkup(e)).join(''); if (S.doc.settings.showEnv) { const GM = GEN || (scheduleGen(), []); if (GM.length) mh += GM.filter(g => g.kind !== 'varanda').map(g => `<path d="${mpPath(g.mp)}" fill="none" stroke="#1b1b1b" stroke-width="2" stroke-dasharray="7 3 1.5 3" vector-effect="non-scaling-stroke" opacity="1"/>`).join(''); const A = { env: [] }; if (A.env.length) mh += `<path d="${mpPath(A.env)}" fill="none" stroke="#1b1b1b" stroke-width="1.2" stroke-dasharray="7 3 1.5 3" vector-effect="non-scaling-stroke" opacity=".8"/>`; } $('#g-els').innerHTML = mh; }
   $('#cv').classList.toggle('hide-lay', S.mode !== 'arch' && !S.showLayout);
   // guias perimetrais (paredes)
   let gh = '';
@@ -1030,7 +1051,7 @@ function alignDelta(list, delta) {
 function hitTest(w, list = els()) {
   const tol = 6 / S.view.k;
   for (let i = list.length - 1; i >= 0; i--) {
-    const e = list[i]; if (e.lock) continue;
+    const e = list[i]; if (e.lock || !layerVisible(e) || layerLocked(e)) continue;
     if (e.t === 'guide') { const t = dot(sub(w, e.p), e.d); if (dist(add(e.p, mul(e.d, t)), w) < tol) return e; continue; }
     if (e.t === 'open') { if (S.mode !== 'arch') continue; const op = poseOfTop(e); if (op && opHitRegion(op).some(R => pip(w, R))) return e; continue; }
     if (hitEl(e, w, tol)) return e;
@@ -1086,7 +1107,7 @@ function mkPoly(pts, extra = {}) {
   return el;
 }
 function mkLine(pts, extra = {}) { return { id: uid(), t: 'line', closed: false, pts: pts.map(p => [r4(p[0]), r4(p[1])]), role: 'line', st: { ...newStyle('line'), fill: 'none', fo: 0, byUse: false }, ...extra }; }
-function addEls(list, select = true) { mutate(() => { els().push(...list); if (select) S.sel = new Set(list.map(e => e.id)); }); }
+function addEls(list, select = true) { mutate(() => { if (!S.editBlock) list.forEach(e => { if (!e.layer) e.layer = S.doc.activeLayer || DEF_LAYER; }); els().push(...list); if (select) S.sel = new Set(list.map(e => e.id)); }); }
 
 /* ---------- edição de vértices / arestas ---------- */
 function ensureB(el) { if (!el.b) el.b = el.pts.map(() => 0); while (el.b.length < el.pts.length) el.b.push(0); return el.b; }
@@ -1706,7 +1727,7 @@ cv.addEventListener('pointerup', e => {
     const a = s2w(st.sp), b = s2w(sp); S.win = null;
     if (dist(st.sp, sp) > 4) {
       const cross = sp[0] < st.sp[0]; const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
-      els().forEach(el => { if (el.t === 'guide' || el.lock) return; const B = topBBox(el); if (!B) return; const inside = B[0] >= x0 && B[2] <= x1 && B[1] >= y0 && B[3] <= y1; const inter = !(B[2] < x0 || B[0] > x1 || B[3] < y0 || B[1] > y1); if (cross ? inter : inside) S.sel.add(el.id); });
+      els().forEach(el => { if (el.t === 'guide' || el.lock || !layerVisible(el) || layerLocked(el)) return; const B = topBBox(el); if (!B) return; const inside = B[0] >= x0 && B[2] <= x1 && B[1] >= y0 && B[3] <= y1; const inter = !(B[2] < x0 || B[0] > x1 || B[3] < y0 || B[1] > y1); if (cross ? inter : inside) S.sel.add(el.id); });
     }
     refreshPanels(); renderOverlay();
   }
@@ -1769,7 +1790,7 @@ window.addEventListener('keydown', e => {
   const ctrl = e.ctrlKey || e.metaKey; const k = e.key.toLowerCase();
   if (ctrl && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if (ctrl && k === 'y') { e.preventDefault(); redo(); return; }
-  if (ctrl && k === 'a') { e.preventDefault(); S.sel = new Set(els().filter(x => x.t !== 'guide' && !x.lock).map(x => x.id)); refreshPanels(); renderOverlay(); return; }
+  if (ctrl && k === 'a') { e.preventDefault(); S.sel = new Set(els().filter(x => x.t !== 'guide' && !x.lock && layerVisible(x) && !layerLocked(x)).map(x => x.id)); refreshPanels(); renderOverlay(); return; }
   if (ctrl && k === 'c') { const sel = selEls(); if (sel.length) { const c = selCenter(); S.clip = sel.map(x => transformEl(clone(x), mT(-c[0], -c[1]))); toast(`${sel.length} elemento(s) copiado(s)`); } return; }
   if (ctrl && k === 'v') { e.preventDefault(); if (S.clip) startPlace(S.clip, 'cópia'); return; }
   if (ctrl && k === 'd') { e.preventDefault(); duplicateSel(); return; }
@@ -1907,7 +1928,7 @@ function addSheet(copyFrom) {
 
 /* ---------- painéis ---------- */
 function setPanel(p) { S.panel = p; $$('.dock-tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.panel === p))); $$('.panel').forEach(x => x.hidden = x.id !== 'p-' + p); refreshPanels(); }
-let panelT; function refreshPanels() { clearTimeout(panelT); panelT = setTimeout(() => { if (S.tool === 'select' && !S.op) renderOptbar(); const p = S.panel; if (p === 'props') renderProps(); if (p === 'sheets') renderSheetsPanel(); if (p === 'lib') renderLib(); if (p === 'areas') { clearTimeout(refreshPanels.at); refreshPanels.at = setTimeout(() => { if (S.panel === 'areas') renderAreas(); }, 400); } }, 30); }
+let panelT; function refreshPanels() { clearTimeout(panelT); panelT = setTimeout(() => { if (S.tool === 'select' && !S.op) renderOptbar(); const p = S.panel; if (p === 'props') renderProps(); if (p === 'sheets') renderSheetsPanel(); if (p === 'lib') renderLib(); if (p === 'layers') renderLayers(); if (p === 'areas') { clearTimeout(refreshPanels.at); refreshPanels.at = setTimeout(() => { if (S.panel === 'areas') renderAreas(); }, 400); } }, 30); }
 function renderProps() {
   const P = $('#p-props'); const d = S.doc.defaults, set = S.doc.settings;
   if (document.activeElement && P.contains(document.activeElement) && document.activeElement.matches('input[type=text],input:not([type])')) return;
@@ -2038,7 +2059,7 @@ function selBarHTML() {
   if (one && one.t === 'open') { const anc = S.openAnchor || 'center'; h += grp('Abertura', `<label class="sr-only" for="sb-okind">Tipo</label><select class="sel" id="sb-okind">${Object.entries(OPEN_KINDS).map(([k, n]) => `<option value="${k}" ${one.kind === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${widthPicker('sb-ow', one.w, one.kind)}${panelsPicker('sb-op', one.panels, one.kind)}${WIN[one.kind] ? `<div class="seg" role="group" aria-label="Canto a 45 graus"><button data-mt="start" aria-pressed="${one.miter === 'start'}" title="Canto 45° neste lado (sem batente) — junção na quina">◤ 45°</button><button data-mt="" aria-pressed="${!one.miter}" title="Sem canto 45°">—</button><button data-mt="end" aria-pressed="${one.miter === 'end'}" title="Canto 45° neste lado (sem batente) — junção na quina">45° ◥</button></div>` : ''}<div class="seg" role="group" aria-label="Lado que cresce"><button data-anc="start" aria-pressed="${anc === 'start'}" title="Mantém o lado direito, cresce para a esquerda">◀</button><button data-anc="center" aria-pressed="${anc === 'center'}" title="Cresce pelos dois lados">●</button><button data-anc="end" aria-pressed="${anc === 'end'}" title="Mantém o lado esquerdo, cresce para a direita">▶</button></div>${one.kind === 'giro' || one.kind === 'cortafogo' ? `<label class="sr-only" for="sb-ost">Representação</label><select class="sel" id="sb-ost" title="Representação da porta">${[['', 'Padrão (' + ({ fechada: 'fechada', 'fechada-tracejada': 'fechada + giro tracejado', aberta: 'com arco', tracejada: 'arco tracejado' }[S.doc.settings.doorStyle || 'fechada']) + ')'], ['fechada', 'Fechada'], ['fechada-tracejada', 'Fechada + giro tracejado'], ['aberta', 'Aberta com arco'], ['tracejada', 'Aberta tracejada']].map(([k, v]) => `<option value="${k}" ${(one.style || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>` : ''}${(one.kind === 'giro' || one.kind === 'cortafogo') && one.w >= (nbrSet().minDoor - 1e-6) ? `<button class="btn sm" id="sb-onbr" aria-pressed="${!!one.nbr}" title="Mostrar a área de aproximação NBR 9050 desta porta">NBR</button>` : ''}<button class="icon-btn" id="sb-ofh" aria-label="Espelhar no sentido da parede" title="Espelhar ↔ (lado da dobradiça)">${icon('flipH')}</button><button class="icon-btn" id="sb-ofv" aria-label="Espelhar no sentido da abertura" title="Espelhar ↕ (lado para onde abre)">${icon('flipV')}</button>`); }
   if (one && one.t === 'dim') h += grp('Cota', `<div class="seg" role="group" aria-label="Tipo de cota"><button id="sb-dl1" aria-pressed="${one.showLine !== false}">Com linha</button><button id="sb-dl0" aria-pressed="${one.showLine === false}">Só texto</button></div><label class="sr-only" for="sb-dpos">Posição do texto</label><select class="sel" id="sb-dpos" title="Posição do texto">${[['center', 'Centro'], ['start', 'Canto inicial'], ['end', 'Canto final']].map(([k, v]) => `<option value="${k}" ${(one.textPos || 'center') === k ? 'selected' : ''}>${v}</option>`).join('')}</select><button class="icon-btn" id="sb-dside" aria-label="Inverter lado do texto" title="Inverter lado do texto">${icon('flipV')}</button><label class="sr-only" for="sb-dfs">Tamanho do texto</label><input class="inp num" id="sb-dfs" value="${one.fs || set.dimFont || 12}" inputmode="numeric" title="Tamanho do texto (px)" style="width:56px"><input type="color" id="sb-dcol" value="${one.st?.stroke || '#2b2b2b'}" aria-label="Cor da cota" title="Cor da cota">`);
   if (one && one.t === 'block') { const def = S.doc.blocks[one.bid]; h += grp('Bloco', `<label class="sr-only" for="sb-bname">Nome do bloco</label><input class="inp" id="sb-bname" value="${esc(def?.name)}" style="width:160px" title="Nome do bloco"><label class="sr-only" for="sb-bkind">Tipo</label><select class="sel" id="sb-bkind" title="Tipo do bloco">${[['unidade', 'Unidade'], ['pavimento', 'Pavimento'], ['mobiliario', 'Mobiliário'], ['outro', 'Outro']].map(([k, v]) => `<option value="${k}" ${def?.kind === k ? 'selected' : ''}>${v}</option>`).join('')}</select><span class="hint">${instancesOf(one.bid)} cópia(s)</span><button class="icon-btn" id="sb-bedit" aria-label="Editar bloco" title="Editar bloco">${icon('edit')}</button><button class="icon-btn" id="sb-bexp" aria-label="Explodir" title="Explodir">${icon('explode')}</button><button class="icon-btn" id="sb-bsave" aria-label="Salvar na biblioteca" title="Salvar na biblioteca">${icon('book')}</button>`); }
-  const cadL = [...new Set(sel.map(e => e.cad).filter(Boolean))]; if (cadL.length === 1) h += grp('Layer CAD', `<button class="btn sm" id="sb-cadsel" title="Seleciona todos os elementos importados do layer ${esc(cadL[0])}">${icon('layers')}Selecionar mesmo layer</button>`);
+  if (!S.editBlock) { const ls = [...new Set(sel.map(layerOf))]; h += grp('Layer', `<label class="sr-only" for="sb-layer">Layer</label><select class="sel" id="sb-layer" title="Layer dos elementos selecionados">${ls.length > 1 ? '<option value="">(vários)</option>' : ''}${layersList().map(l => `<option value="${esc(l.name)}" ${ls.length === 1 && ls[0] === l.name ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}<option value="__new">+ Novo layer…</option></select>${ls.length === 1 ? `<button class="icon-btn" id="sb-cadsel" aria-label="Selecionar todo o layer" title="Selecionar todos os elementos do layer ${esc(ls[0])}">${icon('layers')}</button>` : ''}`); }
   h += grp('Ordem', `<button class="icon-btn" id="sb-front" aria-label="Trazer para a frente de tudo" title="Trazer para a frente de tudo">${icon('front')}</button><button class="icon-btn" id="sb-fwd" aria-label="Avançar um nível" title="Avançar um nível">${icon('up')}</button><button class="icon-btn" id="sb-bwd" aria-label="Recuar um nível" title="Recuar um nível">${icon('down')}</button><button class="icon-btn" id="sb-back" aria-label="Enviar para trás de tudo" title="Enviar para trás de tudo">${icon('back')}</button>`);
   let tr = `<button class="icon-btn" id="sb-rot" aria-label="Girar 90°" title="Girar 90°">${icon('rotate')}</button><button class="icon-btn" id="sb-fh" aria-label="Espelhar na horizontal" title="Espelhar ↔">${icon('flipH')}</button><button class="icon-btn" id="sb-fv" aria-label="Espelhar na vertical" title="Espelhar ↕">${icon('flipV')}</button>`;
   if (sel.length > 1) tr += [['l', 'alL', 'Alinhar à esquerda'], ['hc', 'alHC', 'Centralizar na horizontal'], ['r', 'alR', 'Alinhar à direita'], ['t', 'alT', 'Alinhar ao topo'], ['vc', 'alVC', 'Centralizar na vertical'], ['b', 'alB', 'Alinhar à base'], ['dh', 'distH', 'Distribuir na horizontal'], ['dv', 'distV', 'Distribuir na vertical']].map(([k, ic, t]) => `<button class="icon-btn" data-al="${k}" aria-label="${t}" title="${t}">${icon(ic)}</button>`).join('');
@@ -2095,7 +2116,8 @@ function bindSelBar(ob) {
   on('sb-bname', 'change', e => mutate(() => { S.doc.blocks[one.bid].name = e.target.value.trim() || 'Bloco'; }));
   on('sb-bkind', 'change', e => mutate(() => { S.doc.blocks[one.bid].kind = e.target.value; }));
   on('sb-bedit', 'click', () => editBlockDialog(one)); on('sb-bexp', 'click', explodeSel); on('sb-bsave', 'click', () => saveTypologyDialog(one));
-  on('sb-cadsel', 'click', () => { const L = sel[0].cad; S.sel = new Set(els().filter(e => e.cad === L && !e.lock).map(e => e.id)); renderAll(); refreshPanels(); toast(`${S.sel.size} elemento(s) do layer ${L}`); });
+  on('sb-cadsel', 'click', () => { const L = layerOf(sel[0]); S.sel = new Set(els().filter(e => layerOf(e) === L && !e.lock && layerVisible(e) && !layerLocked(e)).map(e => e.id)); renderAll(); refreshPanels(); toast(`${S.sel.size} elemento(s) do layer ${L}`); });
+  on('sb-layer', 'change', e => { const v = e.target.value; const apply = n => { mutate(() => { ensureLayer(n); sel.forEach(x => { x.layer = n; }); }); toast(`${sel.length} elemento(s) no layer ${n}`); }; if (v === '__new') askDialog('Novo layer', [{ id: 'n', label: 'Nome do layer', value: '' }], r => { const n = (r.n || '').trim(); if (n) apply(n); else renderOptbar(); }, 'Criar'); else if (v) apply(v); });
   on('sb-front', 'click', () => reorder(true)); on('sb-back', 'click', () => reorder(false)); on('sb-fwd', 'click', () => reorderStep(true)); on('sb-bwd', 'click', () => reorderStep(false));
   const c = selCenter();
   on('sb-rot', 'click', () => mutate(() => applyM(selEls(), mR(Math.PI / 2, c)))); on('sb-fh', 'click', () => mutate(() => applyM(selEls(), mMirror(c, add(c, [0, 1]))))); on('sb-fv', 'click', () => mutate(() => applyM(selEls(), mMirror(c, add(c, [1, 0])))));
@@ -2708,10 +2730,10 @@ function doImportDXF(fname, prims, st) {
   sel.forEach(p => {
     const cfg = st.L[p.layer];
     if (p.kind === 'hole') { holesL.push(p.pts.map(X)); return; }
-    if (cfg.type === 'lines') { const pts = p.pts.map(X); if (pts.length < 2) return; out.push({ id: uid(), t: 'line', closed: false, role: 'line', cad: p.layer, pts: p.closed ? pts.concat([pts[0]]) : pts, ...(p.b && p.b.some(x => x) && !p.closed ? { b: p.b.slice(0, pts.length) } : {}), st: { fill: 'none', fo: 0, stroke: p.color, sw: 0.8, dash: 'solid', byUse: false } }); return; }
+    if (cfg.type === 'lines') { const pts = p.pts.map(X); if (pts.length < 2) return; out.push({ id: uid(), t: 'line', closed: false, role: 'line', cad: p.layer, layer: p.layer, pts: p.closed ? pts.concat([pts[0]]) : pts, ...(p.b && p.b.some(x => x) && !p.closed ? { b: p.b.slice(0, pts.length) } : {}), st: { fill: 'none', fo: 0, stroke: p.color, sw: 0.8, dash: 'solid', byUse: false } }); return; }
     const pts = p.pts.map(X); if (pts.length < 3) return; const hasB = p.b && p.b.some(x => x);
     const uc = usageColor(cfg.usage); const base = p.kind === 'hatch' ? (p.color === '#1b1b1b' ? '#d9d9d9' : p.color) : '#d9d9d9';
-    const el = { id: uid(), t: 'poly', closed: true, role: 'room', usage: cfg.usage || '', name: '', guide: 1, cad: p.layer, pts, ...(hasB ? { b: p.b.slice(0, pts.length) } : {}), st: { fill: uc || base, fo: 0.85, stroke: '#3a3a3a', sw: 1, dash: 'solid', byUse: !!uc } };
+    const el = { id: uid(), t: 'poly', closed: true, role: 'room', usage: cfg.usage || '', name: '', guide: 1, cad: p.layer, layer: p.layer, pts, ...(hasB ? { b: p.b.slice(0, pts.length) } : {}), st: { fill: uc || base, fo: 0.85, stroke: '#3a3a3a', sw: 1, dash: 'solid', byUse: !!uc } };
     if (cfg.type === 'room' && areaOf(el) < st.minA) return;
     if (cfg.type === 'unit') Object.assign(el, { role: 'unit', guide: 0, st: { ...el.st, fo: 0.12, sw: 1.6, dash: 'dash', stroke: '#1b1b1b' } });
     else if (cfg.type === 'limit') Object.assign(el, { role: 'limit', guide: 0, usage: '', name: 'Limite', st: newStyle('limit') });
@@ -2726,7 +2748,8 @@ function doImportDXF(fname, prims, st) {
   let nu = 0; uniq.filter(e => e.role === 'unit').forEach(u => { u.name = u.usage && !/priva|unid|apto|resid/i.test(u.usage) ? u.usage : 'Unidade ' + (++nu); });
   if (st.names) { const texts = prims.filter(p => p.kind === 'text' && !/^[\d.,\s]+(m²|m2|m)?\^?$/i.test(p.text)).map(p => ({ p: X(p.p), t: p.text })); const rms = uniq.filter(e => e.role === 'room').map(e => ({ e, R: flat(e), A: areaOf(e) })); texts.forEach(t => { const inn = rms.filter(r => pip(t.p, r.R)).sort((a, b) => a.A - b.A)[0]; if (inn && !inn.e.name) inn.e.name = t.t.slice(0, 60); }); }
   const list = uniq.concat(out); if (!list.length) return toast('Nada para importar com essas opções');
-  mutate(() => { if (st.dest === 'new') { const s = { id: uid(), name: fname.replace(/\.dxf$/i, '').slice(0, 40), els: [], trace: false }; S.doc.sheets.push(s); S.doc.active = s.id; S.sel.clear(); } els().push(...list); });
+  const lyColors = {}; prims.forEach(p => { if (!lyColors[p.layer]) lyColors[p.layer] = p.color; }); list.forEach(e => { if (!e.layer) e.layer = e.cad || (e.role === 'shaft' ? 'Shafts' : DEF_LAYER); });
+  mutate(() => { [...new Set(list.map(e => e.layer))].forEach(n => ensureLayer(n, lyColors[n])); if (st.dest === 'new') { const s = { id: uid(), name: fname.replace(/\.dxf$/i, '').slice(0, 40), els: [], trace: false }; S.doc.sheets.push(s); S.doc.active = s.id; S.sel.clear(); } els().push(...list); });
   renderTabs(); fitView(list);
   const c = r => uniq.filter(e => e.role === r).length;
   toast(`DXF importado: ${c('room')} ambiente(s), ${c('unit')} unidade(s), ${c('shaft')} shaft(s), ${c('limit')} limite(s) e ${out.length} linha(s)`, 6000);
@@ -3249,6 +3272,44 @@ function addDemo(doc) {
   doc.active = sid;
 }
 
+/* ---------- painel de layers ---------- */
+function renderLayers() {
+  const P = $('#p-layers'); if (!P) return; const L = layersList(); const act = S.doc.activeLayer || DEF_LAYER;
+  const count = {}; els().forEach(e => { const n = layerOf(e); count[n] = (count[n] || 0) + 1; });
+  const q = (S.layerQ || '').toLowerCase();
+  const rows = L.filter(l => !q || l.name.toLowerCase().includes(q)).map(l => `<div class="ly-row ${l.name === act ? 'active' : ''}">
+    <div class="ly-top">
+      <button class="icon-btn" data-lv="${esc(l.name)}" aria-pressed="${!l.hidden}" aria-label="${l.hidden ? 'Mostrar' : 'Ocultar'} ${esc(l.name)}" title="${l.hidden ? 'Oculto — clique para mostrar' : 'Visível — clique para ocultar'}" style="${l.hidden ? 'opacity:.45' : ''}">${icon('eye')}</button>
+      <button class="icon-btn" data-ll="${esc(l.name)}" aria-pressed="${!!l.locked}" aria-label="${l.locked ? 'Destravar' : 'Travar'} ${esc(l.name)}" title="${l.locked ? 'Travado — clique para destravar' : 'Livre — clique para travar'}">${icon(l.locked ? 'lock' : 'unlock')}</button>
+      <input type="color" data-lc="${esc(l.name)}" value="${/^#[0-9a-f]{6}$/i.test(l.color) ? l.color : '#8a8a8a'}" aria-label="Cor do layer ${esc(l.name)}" class="ly-col">
+      <button class="ly-name" data-la="${esc(l.name)}" title="${esc(l.name)} — clique para tornar ativo (novos elementos vão para ele)"><span class="ly-nm">${esc(l.name)}</span><small>${count[l.name] || 0} elemento(s) nesta folha${l.name === act ? ' · <b>ativo</b>' : ''}</small></button>
+    </div>
+    <div class="ly-act">
+      <button class="icon-btn" data-lsel="${esc(l.name)}" aria-label="Selecionar elementos de ${esc(l.name)}" title="Selecionar todos os elementos do layer">${icon('pointer')}</button>
+      <button class="icon-btn" data-liso="${esc(l.name)}" aria-label="Isolar ${esc(l.name)}" title="Isolar (oculta os demais)">${icon('trace')}</button>
+      <button class="icon-btn" data-lren="${esc(l.name)}" aria-label="Renomear ${esc(l.name)}" title="Renomear">${icon('edit')}</button>
+      <button class="icon-btn" data-ldel="${esc(l.name)}" aria-label="Excluir ${esc(l.name)}" title="Excluir layer (os elementos vão para ${DEF_LAYER})" ${l.name === DEF_LAYER ? 'disabled' : ''}>${icon('trash')}</button>
+    </div></div>`).join('');
+  P.innerHTML = `<div class="sec"><h3>Layers</h3><p class="note">Ocultar tira o layer da tela, dos snaps e dos cálculos (planta, manchas gerais, áreas e envio ao Giraffe). Travado continua visível, mas não é selecionado nem editado. O layer ativo recebe os novos elementos.</p>
+    <div class="field"><label for="ly-q">Buscar layer</label><input class="inp" id="ly-q" type="search" value="${esc(S.layerQ || '')}" placeholder="nome do layer…"></div>
+    <div class="ly-list">${rows || '<p class="note" style="padding:8px">Nenhum layer.</p>'}</div>
+    <div class="btn-row" style="margin-top:10px"><button class="btn" id="ly-new">${icon('plus')}Novo layer</button><button class="btn" id="ly-all">${icon('eye')}Mostrar todos</button><button class="btn" id="ly-unlock">${icon('unlock')}Destravar todos</button><button class="btn" id="ly-purge" title="Remove layers sem elementos">Limpar vazios</button></div></div>`;
+  const upd = () => { invalidate(); renderAll(); renderLayers(); scheduleSave(); };
+  const byN = n => layerGet(n);
+  $('#ly-q', P).addEventListener('input', e => { S.layerQ = e.target.value; clearTimeout(P._t); P._t = setTimeout(() => { renderLayers(); const i = $('#ly-q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 200); });
+  $$('[data-lv]', P).forEach(b => b.addEventListener('click', () => { const l = byN(b.dataset.lv); l.hidden = !l.hidden; if (l.hidden) S.sel = new Set([...S.sel].filter(id => { const e = byId(id); return e && layerOf(e) !== l.name; })); upd(); }));
+  $$('[data-ll]', P).forEach(b => b.addEventListener('click', () => { const l = byN(b.dataset.ll); l.locked = !l.locked; if (l.locked) S.sel = new Set([...S.sel].filter(id => { const e = byId(id); return e && layerOf(e) !== l.name; })); upd(); }));
+  $$('[data-lc]', P).forEach(i => i.addEventListener('change', () => { byN(i.dataset.lc).color = i.value; scheduleSave(); }));
+  $$('[data-la]', P).forEach(b => b.addEventListener('click', () => { S.doc.activeLayer = b.dataset.la; renderLayers(); scheduleSave(); toast(`Layer ativo: ${b.dataset.la}`); }));
+  $$('[data-lsel]', P).forEach(b => b.addEventListener('click', () => { const n = b.dataset.lsel; const l = byN(n); if (l.hidden) l.hidden = false; S.sel = new Set(els().filter(e => layerOf(e) === n && !e.lock && !layerLocked(e)).map(e => e.id)); invalidate(); renderAll(); refreshPanels(); renderLayers(); toast(`${S.sel.size} elemento(s) de ${n}`); }));
+  $$('[data-liso]', P).forEach(b => b.addEventListener('click', () => { const n = b.dataset.liso; layersList().forEach(l => { l.hidden = l.name !== n; }); S.sel.clear(); upd(); }));
+  $$('[data-lren]', P).forEach(b => b.addEventListener('click', () => { const old = b.dataset.lren; askDialog('Renomear layer', [{ id: 'n', label: 'Nome', value: old }], r => { const n = (r.n || '').trim(); if (!n || n === old) return; if (byN(n)) return toast('Já existe um layer com esse nome'); mutate(() => { byN(old).name = n; S.doc.sheets.forEach(sh => sh.els.forEach(e => { if (layerOf(e) === old) e.layer = n; })); if (S.doc.activeLayer === old) S.doc.activeLayer = n; }); renderLayers(); }, 'Renomear'); }));
+  $$('[data-ldel]', P).forEach(b => b.addEventListener('click', () => { const n = b.dataset.ldel; askDialog('Excluir layer', [{ id: 'x', type: 'note', label: `Excluir o layer “${n}”? Os elementos dele vão para “${DEF_LAYER}”.` }], () => { mutate(() => { S.doc.layers = layersList().filter(l => l.name !== n); S.doc.sheets.forEach(sh => sh.els.forEach(e => { if (layerOf(e) === n) e.layer = DEF_LAYER; })); if (S.doc.activeLayer === n) S.doc.activeLayer = DEF_LAYER; }); renderLayers(); }, 'Excluir'); }));
+  $('#ly-new', P).addEventListener('click', () => askDialog('Novo layer', [{ id: 'n', label: 'Nome do layer', value: '' }], r => { const n = (r.n || '').trim(); if (!n) return; if (byN(n)) return toast('Já existe'); mutate(() => { ensureLayer(n); S.doc.activeLayer = n; }); renderLayers(); }, 'Criar'));
+  $('#ly-all', P).addEventListener('click', () => { layersList().forEach(l => l.hidden = false); upd(); });
+  $('#ly-unlock', P).addEventListener('click', () => { layersList().forEach(l => l.locked = false); upd(); });
+  $('#ly-purge', P).addEventListener('click', () => { const used = new Set(); S.doc.sheets.forEach(sh => sh.els.forEach(e => used.add(layerOf(e)))); mutate(() => { S.doc.layers = layersList().filter(l => l.name === DEF_LAYER || used.has(l.name)); }); renderLayers(); });
+}
 /* ---------- medidor de desempenho ---------- */
 const PERF = {};
 function perfWrap(name, fn) { return function (...a) { const t = performance.now(); try { return fn.apply(this, a); } finally { const d = performance.now() - t; const p = PERF[name] || (PERF[name] = { n: 0, last: 0, max: 0, tot: 0 }); p.n++; p.last = d; p.tot += d; if (d > p.max) p.max = d; if (d > 400) console.warn('[KV Manchas] lento:', name, Math.round(d) + ' ms'); } }; }
@@ -3271,6 +3332,7 @@ async function init() {
   if (G.on) { const pa = getPA(); if (pa && pa.public && pa.public.kvManchas && pa.public.kvManchas.sheets) doc = clone(pa.public.kvManchas); loadProjectLib(); }
   if (!doc) try { const raw = localStorage.getItem(G.on ? `kvManchas:doc:${G.pid || 'giraffe'}` : 'kvManchas:doc'); if (raw) doc = JSON.parse(raw); } catch (_) { }
   if (!doc || !doc.sheets || !doc.sheets.length) { doc = newDoc(); doc.active = doc.sheets[0].id; addDemo(doc); }
+  if (!Array.isArray(doc.layers)) { doc.layers = [{ name: 'Padrão', color: '#8a8a8a', hidden: false, locked: false }]; doc.sheets.forEach(sh => sh.els.forEach(e => { if (!e.layer && e.cad) e.layer = e.cad; if (e.layer && !doc.layers.some(l => l.name === e.layer)) doc.layers.push({ name: e.layer, color: '#8a8a8a', hidden: false, locked: false }); })); }
   const base = newDoc(); doc.settings = { ...base.settings, ...(doc.settings || {}) }; if (!Array.isArray(doc.settings.walls)) doc.settings.walls = base.settings.walls; if (!doc.settings.gridO) doc.settings.gridO = [0, 0];
   const migr = list => list.forEach(e => { if (e.t === 'poly' && e.guide > 0) e.guide = 1; }); doc.sheets.forEach(s => migr(s.els)); Object.values(doc.blocks || {}).forEach(b => migr(b.els)); doc.defaults = { ...base.defaults, ...(doc.defaults || {}), st: { ...base.defaults.st, ...((doc.defaults || {}).st || {}) } }; doc.blocks = doc.blocks || {};
   S.doc = doc; if (!S.doc.sheets.some(s => s.id === S.doc.active)) S.doc.active = S.doc.sheets[0].id;
