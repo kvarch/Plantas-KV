@@ -353,7 +353,7 @@ dialog h2{margin:0 0 12px;font-size:16px;font-weight:600}
   <span class="coords" id="coords" aria-live="off">x 0,00 · y 0,00</span>
   <div class="typed-wrap"><label for="typed" id="typed-lbl">Medida</label><input class="inp" id="typed" type="text" inputmode="decimal" autocomplete="off" placeholder="digite…" aria-describedby="status-msg"></div>
   <span class="status-msg" id="status-msg" role="status" aria-live="polite"></span>
-  <span class="footer-ver" id="footer-ver">Beta - V33 · © 2026 Königsberger Vannucchi</span>
+  <span class="footer-ver" id="footer-ver">Beta - V34 · © 2026 Königsberger Vannucchi</span>
 </footer>
 </div>
 
@@ -395,7 +395,7 @@ dialog h2{margin:0 0 12px;font-size:16px;font-weight:600}
 </script>
 <script type="module">
 /* KV Manchas — Beta V30 · © 2026 Königsberger Vannucchi */
-const VERSION = 'V33';
+const VERSION = 'V34';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -2033,6 +2033,7 @@ function selBarHTML() {
   const rooms = geo.filter(e => e.closed && e.role === 'room' && e.pts); const A = selArea(sel);
   let h = `<span class="tname">${one ? (one.t === 'line' && one.smooth ? 'Curva' : TYPE_NAMES[one.t]) : sel.length + ' itens'}</span>`;
   h += `<span class="hint">${A > 0 ? fmt(A) + ' m²' : ''}${one && (one.pts || one.t === 'circle') && one.t !== 'block' ? ' · per. ' + fmt(perimeter(one)) + ' m' : ''}${one && one.t === 'dim' ? fmt(dist(one.p1, one.p2)) + ' m' : ''}</span>`;
+  if (!S.editBlock) { const ls = [...new Set(sel.map(layerOf))]; h += grp('Layer', `<label for="sb-layer" class="hint" style="margin:0 6px 0 2px;font-weight:600">Layer</label><select class="sel" id="sb-layer" title="Layer dos elementos selecionados">${ls.length > 1 ? '<option value="">(vários)</option>' : ''}${layersList().map(l => `<option value="${esc(l.name)}" ${ls.length === 1 && ls[0] === l.name ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}<option value="__new">+ Novo layer…</option></select>${ls.length === 1 ? `<button class="icon-btn" id="sb-cadsel" aria-label="Selecionar todo o layer" title="Selecionar todos os elementos do layer ${esc(ls[0])}">${icon('layers')}</button>` : ''}`); }
   if (geo.length) {
     const roleV = geo.every(e => e.role === geo[0].role) ? geo[0].role : '';
     let ident = '';
@@ -2059,7 +2060,6 @@ function selBarHTML() {
   if (one && one.t === 'open') { const anc = S.openAnchor || 'center'; h += grp('Abertura', `<label class="sr-only" for="sb-okind">Tipo</label><select class="sel" id="sb-okind">${Object.entries(OPEN_KINDS).map(([k, n]) => `<option value="${k}" ${one.kind === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${widthPicker('sb-ow', one.w, one.kind)}${panelsPicker('sb-op', one.panels, one.kind)}${WIN[one.kind] ? `<div class="seg" role="group" aria-label="Canto a 45 graus"><button data-mt="start" aria-pressed="${one.miter === 'start'}" title="Canto 45° neste lado (sem batente) — junção na quina">◤ 45°</button><button data-mt="" aria-pressed="${!one.miter}" title="Sem canto 45°">—</button><button data-mt="end" aria-pressed="${one.miter === 'end'}" title="Canto 45° neste lado (sem batente) — junção na quina">45° ◥</button></div>` : ''}<div class="seg" role="group" aria-label="Lado que cresce"><button data-anc="start" aria-pressed="${anc === 'start'}" title="Mantém o lado direito, cresce para a esquerda">◀</button><button data-anc="center" aria-pressed="${anc === 'center'}" title="Cresce pelos dois lados">●</button><button data-anc="end" aria-pressed="${anc === 'end'}" title="Mantém o lado esquerdo, cresce para a direita">▶</button></div>${one.kind === 'giro' || one.kind === 'cortafogo' ? `<label class="sr-only" for="sb-ost">Representação</label><select class="sel" id="sb-ost" title="Representação da porta">${[['', 'Padrão (' + ({ fechada: 'fechada', 'fechada-tracejada': 'fechada + giro tracejado', aberta: 'com arco', tracejada: 'arco tracejado' }[S.doc.settings.doorStyle || 'fechada']) + ')'], ['fechada', 'Fechada'], ['fechada-tracejada', 'Fechada + giro tracejado'], ['aberta', 'Aberta com arco'], ['tracejada', 'Aberta tracejada']].map(([k, v]) => `<option value="${k}" ${(one.style || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>` : ''}${(one.kind === 'giro' || one.kind === 'cortafogo') && one.w >= (nbrSet().minDoor - 1e-6) ? `<button class="btn sm" id="sb-onbr" aria-pressed="${!!one.nbr}" title="Mostrar a área de aproximação NBR 9050 desta porta">NBR</button>` : ''}<button class="icon-btn" id="sb-ofh" aria-label="Espelhar no sentido da parede" title="Espelhar ↔ (lado da dobradiça)">${icon('flipH')}</button><button class="icon-btn" id="sb-ofv" aria-label="Espelhar no sentido da abertura" title="Espelhar ↕ (lado para onde abre)">${icon('flipV')}</button>`); }
   if (one && one.t === 'dim') h += grp('Cota', `<div class="seg" role="group" aria-label="Tipo de cota"><button id="sb-dl1" aria-pressed="${one.showLine !== false}">Com linha</button><button id="sb-dl0" aria-pressed="${one.showLine === false}">Só texto</button></div><label class="sr-only" for="sb-dpos">Posição do texto</label><select class="sel" id="sb-dpos" title="Posição do texto">${[['center', 'Centro'], ['start', 'Canto inicial'], ['end', 'Canto final']].map(([k, v]) => `<option value="${k}" ${(one.textPos || 'center') === k ? 'selected' : ''}>${v}</option>`).join('')}</select><button class="icon-btn" id="sb-dside" aria-label="Inverter lado do texto" title="Inverter lado do texto">${icon('flipV')}</button><label class="sr-only" for="sb-dfs">Tamanho do texto</label><input class="inp num" id="sb-dfs" value="${one.fs || set.dimFont || 12}" inputmode="numeric" title="Tamanho do texto (px)" style="width:56px"><input type="color" id="sb-dcol" value="${one.st?.stroke || '#2b2b2b'}" aria-label="Cor da cota" title="Cor da cota">`);
   if (one && one.t === 'block') { const def = S.doc.blocks[one.bid]; h += grp('Bloco', `<label class="sr-only" for="sb-bname">Nome do bloco</label><input class="inp" id="sb-bname" value="${esc(def?.name)}" style="width:160px" title="Nome do bloco"><label class="sr-only" for="sb-bkind">Tipo</label><select class="sel" id="sb-bkind" title="Tipo do bloco">${[['unidade', 'Unidade'], ['pavimento', 'Pavimento'], ['mobiliario', 'Mobiliário'], ['outro', 'Outro']].map(([k, v]) => `<option value="${k}" ${def?.kind === k ? 'selected' : ''}>${v}</option>`).join('')}</select><span class="hint">${instancesOf(one.bid)} cópia(s)</span><button class="icon-btn" id="sb-bedit" aria-label="Editar bloco" title="Editar bloco">${icon('edit')}</button><button class="icon-btn" id="sb-bexp" aria-label="Explodir" title="Explodir">${icon('explode')}</button><button class="icon-btn" id="sb-bsave" aria-label="Salvar na biblioteca" title="Salvar na biblioteca">${icon('book')}</button>`); }
-  if (!S.editBlock) { const ls = [...new Set(sel.map(layerOf))]; h += grp('Layer', `<label class="sr-only" for="sb-layer">Layer</label><select class="sel" id="sb-layer" title="Layer dos elementos selecionados">${ls.length > 1 ? '<option value="">(vários)</option>' : ''}${layersList().map(l => `<option value="${esc(l.name)}" ${ls.length === 1 && ls[0] === l.name ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}<option value="__new">+ Novo layer…</option></select>${ls.length === 1 ? `<button class="icon-btn" id="sb-cadsel" aria-label="Selecionar todo o layer" title="Selecionar todos os elementos do layer ${esc(ls[0])}">${icon('layers')}</button>` : ''}`); }
   h += grp('Ordem', `<button class="icon-btn" id="sb-front" aria-label="Trazer para a frente de tudo" title="Trazer para a frente de tudo">${icon('front')}</button><button class="icon-btn" id="sb-fwd" aria-label="Avançar um nível" title="Avançar um nível">${icon('up')}</button><button class="icon-btn" id="sb-bwd" aria-label="Recuar um nível" title="Recuar um nível">${icon('down')}</button><button class="icon-btn" id="sb-back" aria-label="Enviar para trás de tudo" title="Enviar para trás de tudo">${icon('back')}</button>`);
   let tr = `<button class="icon-btn" id="sb-rot" aria-label="Girar 90°" title="Girar 90°">${icon('rotate')}</button><button class="icon-btn" id="sb-fh" aria-label="Espelhar na horizontal" title="Espelhar ↔">${icon('flipH')}</button><button class="icon-btn" id="sb-fv" aria-label="Espelhar na vertical" title="Espelhar ↕">${icon('flipV')}</button>`;
   if (sel.length > 1) tr += [['l', 'alL', 'Alinhar à esquerda'], ['hc', 'alHC', 'Centralizar na horizontal'], ['r', 'alR', 'Alinhar à direita'], ['t', 'alT', 'Alinhar ao topo'], ['vc', 'alVC', 'Centralizar na vertical'], ['b', 'alB', 'Alinhar à base'], ['dh', 'distH', 'Distribuir na horizontal'], ['dv', 'distV', 'Distribuir na vertical']].map(([k, ic, t]) => `<button class="icon-btn" data-al="${k}" aria-label="${t}" title="${t}">${icon(ic)}</button>`).join('');
@@ -2750,7 +2750,7 @@ function doImportDXF(fname, prims, st) {
   const list = uniq.concat(out); if (!list.length) return toast('Nada para importar com essas opções');
   const lyColors = {}; prims.forEach(p => { if (!lyColors[p.layer]) lyColors[p.layer] = p.color; }); list.forEach(e => { if (!e.layer) e.layer = e.cad || (e.role === 'shaft' ? 'Shafts' : DEF_LAYER); });
   mutate(() => { [...new Set(list.map(e => e.layer))].forEach(n => ensureLayer(n, lyColors[n])); if (st.dest === 'new') { const s = { id: uid(), name: fname.replace(/\.dxf$/i, '').slice(0, 40), els: [], trace: false }; S.doc.sheets.push(s); S.doc.active = s.id; S.sel.clear(); } els().push(...list); });
-  renderTabs(); fitView(list);
+  renderTabs(); fitView(list); setTimeout(() => saveNow(true), 300);
   const c = r => uniq.filter(e => e.role === r).length;
   toast(`DXF importado: ${c('room')} ambiente(s), ${c('unit')} unidade(s), ${c('shaft')} shaft(s), ${c('limit')} limite(s) e ${out.length} linha(s)`, 6000);
 }
@@ -2974,9 +2974,16 @@ let saveT;
 function scheduleSave() { clearTimeout(saveT); setSave('pend'); saveT = setTimeout(() => saveNow(), 2500); }
 function setSave(s) { const e = $('#save-state'); e.dataset.s = s; e.textContent = { pend: 'Alterações pendentes', saving: 'Salvando…', ok: G.on ? 'Salvo no projeto' : 'Salvo neste navegador', err: 'Erro ao salvar' }[s] || ''; }
 let lastProj = 0, projT = null, lastProjJson = '';
+const docKey = () => G.on ? `kvManchas:doc:${G.pid || 'giraffe'}` : 'kvManchas:doc';
+let lastLocalJson = '', lastSheetSig = null, lastBk = 0;
+const sheetSig = () => S.doc.sheets.map(s => s.id + ':' + s.els.length).join('|');
+/* cópias de segurança locais: até 6 versões, renovadas a cada 2 min ou em mudanças de folhas */
+function pushBackup(json, why) { try { const k = docKey() + ':bk'; let L = JSON.parse(localStorage.getItem(k) || '[]'); L.unshift({ at: Date.now(), why, sheets: S.doc.sheets.map(s => s.name).slice(0, 12), json }); let tot = 0; L = L.filter(b => (tot += b.json.length) < 3.5e6).slice(0, 6); localStorage.setItem(k, JSON.stringify(L)); lastBk = Date.now(); } catch (_) { try { localStorage.removeItem(docKey() + ':bk'); } catch (__) { } } }
 async function saveNow(force) {
   const json = snapshot();
-  try { localStorage.setItem(G.on ? `kvManchas:doc:${G.pid || 'giraffe'}` : 'kvManchas:doc', json); } catch (_) { }
+  const sig = sheetSig(); const structural = lastSheetSig !== null && sig.split('|').length !== lastSheetSig.split('|').length || (lastSheetSig !== null && sig.split('|').map(x => x.split(':')[0]).join() !== lastSheetSig.split('|').map(x => x.split(':')[0]).join());
+  if (json !== lastLocalJson) { try { localStorage.setItem(docKey(), json); localStorage.setItem(docKey() + ':at', String(Date.now())); } catch (e) { console.warn('[KV Manchas] salvar local', e); } if (structural || Date.now() - lastBk > 120000) pushBackup(lastLocalJson || json, structural ? 'antes da mudança de folhas' : 'automática'); lastLocalJson = json; }
+  if (structural) force = true; lastSheetSig = sig;
   if (!G.on) { setSave('ok'); return; }
   if (json === lastProjJson) { setSave('ok'); return; }
   const wait = Math.max(0, (S.doc.settings.projSave === 'manual' ? 1e12 : 30000) - (Date.now() - lastProj));
@@ -2985,15 +2992,25 @@ async function saveNow(force) {
   if (json.length > 4e6) { setSave('err'); toast('Documento muito grande para o projeto (> 4 MB). Exporte o .json e divida em documentos.'); return; }
   setSave('saving');
   if (json.length > 1.5e6 && !S.bigWarned) { S.bigWarned = true; toast(`Documento grande (${Math.round(json.length / 1024)} KB) — salvar no projeto pode travar o Giraffe. Veja Ajustes → Desempenho.`, 7000); }
-  try { await setPublic({ kvManchas: S.doc }); setSave('ok'); } catch (e) { console.warn('[KV Manchas] save', e); setSave('err'); }
+  try { await setPublic({ kvManchas: S.doc, kvManchasAt: Date.now() }); try { localStorage.setItem(docKey() + ':at', String(Date.now())); } catch (_) { } setSave('ok'); } catch (e) { console.warn('[KV Manchas] save', e); setSave('err'); }
 }
 
+function openBackups() {
+  let L = []; try { L = JSON.parse(localStorage.getItem(docKey() + ':bk') || '[]'); } catch (_) { }
+  if (!L.length) return toast('Nenhuma cópia de segurança neste navegador ainda');
+  const fmtT = t => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  askDialog('Recuperar versão anterior', [{ id: 'b', label: 'Cópia', type: 'select', options: L.map((b, i) => [String(i), `${fmtT(b.at)} · ${b.sheets.length} folha(s): ${b.sheets.join(', ').slice(0, 70)}`]), value: '0' }, { id: 'm', label: 'Como recuperar', type: 'select', options: [['add', 'Acrescentar as folhas que faltam (não apaga nada)'], ['all', 'Substituir o documento inteiro']], value: 'add' }, { id: 'x', type: 'note', label: 'As cópias ficam só neste navegador. A operação pode ser desfeita com Ctrl+Z.' }], v => {
+    const b = L[+v.b]; if (!b) return; let d; try { d = JSON.parse(b.json); } catch (_) { return toast('Cópia corrompida'); }
+    mutate(() => { if (v.m === 'all') { S.doc.sheets = d.sheets; S.doc.blocks = d.blocks || {}; if (d.layers) S.doc.layers = d.layers; S.doc.active = d.active || d.sheets[0].id; } else { const have = new Set(S.doc.sheets.map(s => s.id)); const add = d.sheets.filter(s => !have.has(s.id)); add.forEach(s => S.doc.sheets.push(s)); Object.entries(d.blocks || {}).forEach(([k, x]) => { if (!S.doc.blocks[k]) S.doc.blocks[k] = x; }); (d.layers || []).forEach(l => ensureLayer(l.name, l.color)); toast(add.length ? `${add.length} folha(s) recuperada(s)` : 'Nenhuma folha faltando nessa cópia'); } });
+    S.sel.clear(); renderTabs(); fitView(); saveNow(true);
+  }, 'Recuperar');
+}
 /* ---------- Giraffe ---------- */
 const G = { on: false, rpc: null, state: null, pid: null, user: '' };
 const withTimeout = (p, ms = 4000) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
 async function gInvoke(fn, args = [], ms = 8000) { if (!G.rpc) throw new Error('Fora do Giraffe'); return withTimeout(G.rpc.invoke(fn, args), ms); }
 function getPA() { return G.state && G.state.get('selectedProjectApp'); }
-async function setPublic(changes) { const pa = getPA(); if (!pa) throw new Error('selectedProjectApp indisponível'); await gInvoke('updateProjectApp', [pa.app, { ...pa, public: { ...(pa.public || {}), ...changes } }], 12000); }
+let PUB = {}; async function setPublic(changes) { const pa = getPA(); if (!pa) throw new Error('selectedProjectApp indisponível'); PUB = { ...PUB, ...changes }; await gInvoke('updateProjectApp', [pa.app, { ...pa, public: { ...(pa.public || {}), ...PUB } }], 12000); }
 async function saveProjectLib() { if (!G.on) return; try { await setPublic({ kvManchasLib: LIB.projeto }); } catch (e) { toast('Falha ao salvar biblioteca do projeto: ' + e.message); } }
 function loadProjectLib() { const pa = getPA(); LIB.projeto = (pa && pa.public && Array.isArray(pa.public.kvManchasLib)) ? clone(pa.public.kvManchasLib) : []; }
 function normColor(c) { if (!c) return null; if (typeof c === 'string') { const t = c.trim(); return /^(#|rgb|hsl)/i.test(t) ? t : null; } if (Array.isArray(c) && c.length >= 3 && c.every(x => typeof x === 'number')) return '#' + c.slice(0, 3).map(v => Math.round(c.slice(0, 3).every(x => x <= 1) ? v * 255 : v).toString(16).padStart(2, '0')).join(''); if (typeof c === 'object' && c.r != null) return normColor([c.r, c.g, c.b]); return null; }
@@ -3198,12 +3215,14 @@ $('#cmd-file').addEventListener('click', e => openMenu(e.currentTarget, '#menu-f
   <button role="menuitem" data-f="svg">${icon('download')}Exportar folha atual (SVG)</button>
   <button role="menuitem" data-f="json">${icon('save')}Exportar documento (.json)</button>
   <button role="menuitem" data-f="imp">${icon('upload')}Abrir documento (.json)</button>
-  <button role="menuitem" data-f="sheet">${icon('upload')}Importar folhas de outro documento</button><hr>
+  <button role="menuitem" data-f="sheet">${icon('upload')}Importar folhas de outro documento</button>
+  <button role="menuitem" data-f="bk">${icon('undo')}Recuperar versão anterior (cópias deste navegador)…</button><hr>
   <div class="mh">CAD</div>
   <button role="menuitem" data-f="dxf">${icon('upload')}Importar DXF (hachuras viram manchas)…</button><hr>
   <button role="menuitem" data-f="demo">${icon('layers')}Inserir folha de exemplo</button>
   <button role="menuitem" data-f="new">${icon('plus')}Novo documento em branco</button>`, m => {
   $$('[data-f]', m).forEach(b => b.addEventListener('click', () => { const k = b.dataset.f; closeMenus();
+    if (k === 'bk') openBackups();
     if (k === 'dxf') { const i = document.createElement('input'); i.type = 'file'; i.accept = '.dxf,.dwg'; i.onchange = () => { if (i.files[0]) importDXFFile(i.files[0]); }; i.click(); }
     if (k === 'svg') exportSVG();
     if (k === 'json') download('kv-manchas.json', snapshot());
@@ -3329,14 +3348,17 @@ async function init() {
   // documento
   await initGiraffe();
   let doc = null;
-  if (G.on) { const pa = getPA(); if (pa && pa.public && pa.public.kvManchas && pa.public.kvManchas.sheets) doc = clone(pa.public.kvManchas); loadProjectLib(); }
-  if (!doc) try { const raw = localStorage.getItem(G.on ? `kvManchas:doc:${G.pid || 'giraffe'}` : 'kvManchas:doc'); if (raw) doc = JSON.parse(raw); } catch (_) { }
+  let projAt = 0, recovered = false;
+  if (G.on) { const pa = getPA(); if (pa && pa.public && pa.public.kvManchas && pa.public.kvManchas.sheets) { doc = clone(pa.public.kvManchas); projAt = +pa.public.kvManchasAt || 0; } loadProjectLib(); }
+  try { const raw = localStorage.getItem(docKey()); const at = +localStorage.getItem(docKey() + ':at') || 0; if (raw && (!doc || (at && at > projAt + 1500))) { const ld = JSON.parse(raw); if (ld && ld.sheets && ld.sheets.length) { if (doc) recovered = true; doc = ld; } } } catch (_) { }
   if (!doc || !doc.sheets || !doc.sheets.length) { doc = newDoc(); doc.active = doc.sheets[0].id; addDemo(doc); }
   if (!Array.isArray(doc.layers)) { doc.layers = [{ name: 'Padrão', color: '#8a8a8a', hidden: false, locked: false }]; doc.sheets.forEach(sh => sh.els.forEach(e => { if (!e.layer && e.cad) e.layer = e.cad; if (e.layer && !doc.layers.some(l => l.name === e.layer)) doc.layers.push({ name: e.layer, color: '#8a8a8a', hidden: false, locked: false }); })); }
   const base = newDoc(); doc.settings = { ...base.settings, ...(doc.settings || {}) }; if (!Array.isArray(doc.settings.walls)) doc.settings.walls = base.settings.walls; if (!doc.settings.gridO) doc.settings.gridO = [0, 0];
   const migr = list => list.forEach(e => { if (e.t === 'poly' && e.guide > 0) e.guide = 1; }); doc.sheets.forEach(s => migr(s.els)); Object.values(doc.blocks || {}).forEach(b => migr(b.els)); doc.defaults = { ...base.defaults, ...(doc.defaults || {}), st: { ...base.defaults.st, ...((doc.defaults || {}).st || {}) } }; doc.blocks = doc.blocks || {};
   S.doc = doc; if (!S.doc.sheets.some(s => s.id === S.doc.active)) S.doc.active = S.doc.sheets[0].id;
   loadLocalLib();
+  lastSheetSig = sheetSig();
+  if (recovered) setTimeout(() => { toast('Recuperadas alterações deste navegador que ainda não estavam salvas no projeto — salvando agora', 6000); saveNow(true); }, 800);
   // ligações
   $$('.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
   $('#cmd-delete').addEventListener('click', deleteSel);
