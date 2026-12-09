@@ -353,7 +353,7 @@ dialog h2{margin:0 0 12px;font-size:16px;font-weight:600}
   <span class="coords" id="coords" aria-live="off">x 0,00 · y 0,00</span>
   <div class="typed-wrap"><label for="typed" id="typed-lbl">Medida</label><input class="inp" id="typed" type="text" inputmode="decimal" autocomplete="off" placeholder="digite…" aria-describedby="status-msg"></div>
   <span class="status-msg" id="status-msg" role="status" aria-live="polite"></span>
-  <span class="footer-ver" id="footer-ver">Beta - V34 · © 2026 Königsberger Vannucchi</span>
+  <span class="footer-ver" id="footer-ver">Beta - V35 · © 2026 Königsberger Vannucchi</span>
 </footer>
 </div>
 
@@ -395,7 +395,7 @@ dialog h2{margin:0 0 12px;font-size:16px;font-weight:600}
 </script>
 <script type="module">
 /* KV Manchas — Beta V30 · © 2026 Königsberger Vannucchi */
-const VERSION = 'V34';
+const VERSION = 'V35';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -1944,7 +1944,7 @@ function renderProps() {
     <div class="row2"><div class="field"><label for="nb-ud">Empurrar: profundidade</label><input class="inp" id="nb-ud" value="${fmt(ns.pushDepth)}" inputmode="decimal"></div><div class="field"><label for="nb-ue">Empurrar: lateral à maçaneta</label><input class="inp" id="nb-ue" value="${fmt(ns.pushExtra)}" inputmode="decimal"></div></div>
     <div class="field"><label for="set-free">Área livre de 50 cm nas laterais das camas</label><select class="sel" id="set-free">${[['sel', 'Ao selecionar ou mover a cama (padrão)'], ['always', 'Sempre visível'], ['off', 'Desligada']].map(([k, v]) => `<option value="${k}" ${(set.freeArea || 'sel') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
     <div class="field"><label for="nb-min">Portas a partir de (vão livre, m)</label><input class="inp" id="nb-min" value="${fmt(ns.minDoor)}" inputmode="decimal"></div></div>`;
-  { const r = perfReport(); h += `<div class="sec"><h3>Desempenho</h3><div class="readout"><span>Documento</span><b>${r.docKB} KB</b><span>Folhas · elementos</span><b>${r.folhas} · ${r.elementos}</b><span>Vértices</span><b>${r.vertices}</b><span>Histórico (desfazer)</span><b>${r.historico} · ${r.historicoMB} MB</b>${Object.entries(r.tempos_ms).filter(([, v]) => v.max > 30).map(([k, v]) => `<span>${k}</span><b>${v.ultimo} / máx ${v.max} ms</b>`).join('')}</div><div class="field"><label for="set-ps">Salvar no projeto Giraffe</label><select class="sel" id="set-ps"><option value="auto" ${set.projSave !== 'manual' ? 'selected' : ''}>Automático (após pausa, a cada 30 s no máx.)</option><option value="manual" ${set.projSave === 'manual' ? 'selected' : ''}>Manual (só pelo botão abaixo)</option></select></div><div class="btn-row"><button class="btn" id="set-savenow">${icon('save')}Salvar no projeto agora</button><button class="btn" id="set-clearhist">Limpar histórico</button><button class="btn" id="set-perf">${icon('download')}Diagnóstico</button></div></div>`; }
+  { const r = perfReport(); h += `<div class="sec"><h3>Desempenho</h3><div class="readout"><span>Documento</span><b>${r.docKB} KB</b><span>Folhas · elementos</span><b>${r.folhas} · ${r.elementos}</b><span>Vértices</span><b>${r.vertices}</b><span>Salvo no projeto</span><b>${G.on ? (projOkAt ? new Date(projOkAt).toLocaleString('pt-BR') : 'ainda não') : 'fora do Giraffe'}</b>${projErr ? `<span>Último erro</span><b>${esc(projErr)}</b>` : ''}<span>Histórico (desfazer)</span><b>${r.historico} · ${r.historicoMB} MB</b>${Object.entries(r.tempos_ms).filter(([, v]) => v.max > 30).map(([k, v]) => `<span>${k}</span><b>${v.ultimo} / máx ${v.max} ms</b>`).join('')}</div><div class="field"><label for="set-ps">Salvar no projeto Giraffe</label><select class="sel" id="set-ps"><option value="auto" ${set.projSave !== 'manual' ? 'selected' : ''}>Automático (após pausa, a cada 30 s no máx.)</option><option value="manual" ${set.projSave === 'manual' ? 'selected' : ''}>Manual (só pelo botão abaixo)</option></select></div><div class="btn-row"><button class="btn" id="set-savenow">${icon('save')}Salvar no projeto agora</button><button class="btn" id="set-clearhist">Limpar histórico</button><button class="btn" id="set-perf">${icon('download')}Diagnóstico</button></div></div>`; }
   const nl = els().filter(e => e.lock).length; if (nl) h += `<div class="sec"><h3>Travados</h3><button class="btn" id="set-unlock">${icon('unlock')}Destravar todos (${nl})</button></div>`;
   h += `<div class="sec"><h3>Categorias de uso</h3><p class="note">${G.on ? 'Lidas do projeto Giraffe (usos).' : 'Lista padrão — dentro do Giraffe o app lê os usos do projeto.'}</p>${Object.entries(S.usages.reduce((a, u) => { (a[u.group || 'Usos do projeto'] = a[u.group || 'Usos do projeto'] || []).push(u); return a; }, {})).map(([g, us]) => `<p class="note" style="margin:8px 0 4px;font-weight:600">${esc(g)}</p><div>${us.map(u => `<span class="tag" style="opacity:1"><span class="sw" style="display:inline-block;width:9px;height:9px;background:${u.color || '#ccc'};margin-right:4px"></span>${esc(u.name)}</span>`).join(' ')}</div>`).join('')}</div>`;
   P.innerHTML = h; bindStyle(P, 'def', d.st, () => scheduleSave());
@@ -2972,7 +2972,9 @@ function exportSVG() {
 /* ---------- persistência ---------- */
 let saveT;
 function scheduleSave() { clearTimeout(saveT); setSave('pend'); saveT = setTimeout(() => saveNow(), 2500); }
-function setSave(s) { const e = $('#save-state'); e.dataset.s = s; e.textContent = { pend: 'Alterações pendentes', saving: 'Salvando…', ok: G.on ? 'Salvo no projeto' : 'Salvo neste navegador', err: 'Erro ao salvar' }[s] || ''; }
+let projOkAt = 0, projErr = '';
+const hm = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+function setSave(s) { const e = $('#save-state'); e.dataset.s = s; e.textContent = { pend: G.on ? 'Alterações ainda não salvas no projeto' : 'Alterações pendentes', saving: 'Salvando no projeto…', ok: G.on ? `Salvo no projeto${projOkAt ? ' às ' + hm(projOkAt) : ''}` : 'Só neste navegador (fora do Giraffe)', err: 'Erro ao salvar no projeto — tentando de novo' }[s] || ''; e.title = G.on ? (projErr ? 'Último erro: ' + projErr : 'O documento fica no projeto do Giraffe e abre em qualquer computador') : 'Aberto fora do Giraffe: o documento fica só neste navegador. Para levar a outro computador, use Arquivo → Exportar documento (.json)'; }
 let lastProj = 0, projT = null, lastProjJson = '';
 const docKey = () => G.on ? `kvManchas:doc:${G.pid || 'giraffe'}` : 'kvManchas:doc';
 let lastLocalJson = '', lastSheetSig = null, lastBk = 0;
@@ -2988,11 +2990,12 @@ async function saveNow(force) {
   if (json === lastProjJson) { setSave('ok'); return; }
   const wait = Math.max(0, (S.doc.settings.projSave === 'manual' ? 1e12 : 30000) - (Date.now() - lastProj));
   if (!force && (wait > 0 || PD || Date.now() - (S.lastAct || 0) < 5000)) { clearTimeout(projT); setSave('pend'); if (S.doc.settings.projSave !== 'manual') projT = setTimeout(() => saveNow(), Math.min(Math.max(wait, 5000), 60000)); return; }
-  lastProj = Date.now(); lastProjJson = json;
+  lastProj = Date.now();
   if (json.length > 4e6) { setSave('err'); toast('Documento muito grande para o projeto (> 4 MB). Exporte o .json e divida em documentos.'); return; }
   setSave('saving');
   if (json.length > 1.5e6 && !S.bigWarned) { S.bigWarned = true; toast(`Documento grande (${Math.round(json.length / 1024)} KB) — salvar no projeto pode travar o Giraffe. Veja Ajustes → Desempenho.`, 7000); }
-  try { await setPublic({ kvManchas: S.doc, kvManchasAt: Date.now() }); try { localStorage.setItem(docKey() + ':at', String(Date.now())); } catch (_) { } setSave('ok'); } catch (e) { console.warn('[KV Manchas] save', e); setSave('err'); }
+  try { const at = Date.now(); await setPublic({ kvManchas: JSON.parse(json), kvManchasAt: at }); lastProjJson = json; projOkAt = at; projErr = ''; try { localStorage.setItem(docKey() + ':at', String(at)); localStorage.setItem(docKey() + ':projAt', String(at)); } catch (_) { } console.info('[KV Manchas] salvo no projeto', Math.round(json.length / 1024) + ' KB', S.doc.sheets.length + ' folha(s)'); setSave('ok'); }
+  catch (e) { projErr = e.message || String(e); lastProj = 0; console.warn('[KV Manchas] falha ao salvar no projeto', e); setSave('err'); if (!S.saveErrShown) { S.saveErrShown = true; toast('Não foi possível salvar no projeto do Giraffe (' + projErr + '). O app tenta de novo; seu trabalho está guardado neste navegador.', 8000); } clearTimeout(projT); projT = setTimeout(() => { lastProj = 0; saveNow(true); }, 20000); }
 }
 
 function openBackups() {
@@ -3350,7 +3353,9 @@ async function init() {
   let doc = null;
   let projAt = 0, recovered = false;
   if (G.on) { const pa = getPA(); if (pa && pa.public && pa.public.kvManchas && pa.public.kvManchas.sheets) { doc = clone(pa.public.kvManchas); projAt = +pa.public.kvManchasAt || 0; } loadProjectLib(); }
-  try { const raw = localStorage.getItem(docKey()); const at = +localStorage.getItem(docKey() + ':at') || 0; if (raw && (!doc || (at && at > projAt + 1500))) { const ld = JSON.parse(raw); if (ld && ld.sheets && ld.sheets.length) { if (doc) recovered = true; doc = ld; } } } catch (_) { }
+  let localOnly = [], localDoc = null;
+  try { const raw = localStorage.getItem(docKey()); const at = +localStorage.getItem(docKey() + ':at') || 0; if (raw) { localDoc = JSON.parse(raw); if (localDoc && localDoc.sheets && localDoc.sheets.length) { if (!doc || (at && at > projAt + 1500)) { if (doc) recovered = true; doc = localDoc; } else { const have = new Set(doc.sheets.map(x => x.id)); localOnly = localDoc.sheets.filter(x => !have.has(x.id) && x.els && x.els.length); } } } } catch (_) { }
+  if (projAt) projOkAt = projAt;
   if (!doc || !doc.sheets || !doc.sheets.length) { doc = newDoc(); doc.active = doc.sheets[0].id; addDemo(doc); }
   if (!Array.isArray(doc.layers)) { doc.layers = [{ name: 'Padrão', color: '#8a8a8a', hidden: false, locked: false }]; doc.sheets.forEach(sh => sh.els.forEach(e => { if (!e.layer && e.cad) e.layer = e.cad; if (e.layer && !doc.layers.some(l => l.name === e.layer)) doc.layers.push({ name: e.layer, color: '#8a8a8a', hidden: false, locked: false }); })); }
   const base = newDoc(); doc.settings = { ...base.settings, ...(doc.settings || {}) }; if (!Array.isArray(doc.settings.walls)) doc.settings.walls = base.settings.walls; if (!doc.settings.gridO) doc.settings.gridO = [0, 0];
@@ -3358,6 +3363,8 @@ async function init() {
   S.doc = doc; if (!S.doc.sheets.some(s => s.id === S.doc.active)) S.doc.active = S.doc.sheets[0].id;
   loadLocalLib();
   lastSheetSig = sheetSig();
+  if (G.on && !recovered && localOnly.length) setTimeout(() => askDialog('Folhas que não chegaram ao projeto', [{ id: 'x', type: 'note', label: `Este navegador tem ${localOnly.length} folha(s) que não estão no projeto do Giraffe: ${localOnly.map(s => s.name).join(', ')}. Acrescentar ao projeto? (nada do projeto é apagado)` }], () => { mutate(() => { localOnly.forEach(sh => S.doc.sheets.push(sh)); Object.entries(localDoc.blocks || {}).forEach(([k, x]) => { if (!S.doc.blocks[k]) S.doc.blocks[k] = x; }); (localDoc.layers || []).forEach(l => ensureLayer(l.name, l.color)); }); renderTabs(); saveNow(true); toast(`${localOnly.length} folha(s) acrescentada(s) e enviada(s) ao projeto`); }, 'Acrescentar'), 900);
+  if (!G.on) setTimeout(() => toast('App aberto fora do Giraffe: o documento fica só neste navegador', 5000), 1200);
   if (recovered) setTimeout(() => { toast('Recuperadas alterações deste navegador que ainda não estavam salvas no projeto — salvando agora', 6000); saveNow(true); }, 800);
   // ligações
   $$('.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
@@ -3384,7 +3391,7 @@ async function init() {
   document.addEventListener('visibilitychange', () => { if (document.hidden && $('#save-state').dataset.s === 'pend') saveNow(true); });
 }
 init();
-window.__km = { exportViewToGiraffe, viewManchasItems, viewPlantaItems, parseDXF, dxfPrims, doImportDXF, resolvePoint, nbrAreas, gen, exportGeneralToGiraffe, arch, setMode, refreshPanels, S, G, cache, invalidate, renderAll, setTool, s2w, w2s, mutate, els, areaOf, polyArea, computeAreas, exportToGiraffe, importFromGiraffe, LIB, FURN, furnBlock, filletVertex, offsetRing, trimAt, enterBlock, exitBlock };
+window.__km = { saveNow: (...a) => saveNow(...a), exportViewToGiraffe, viewManchasItems, viewPlantaItems, parseDXF, dxfPrims, doImportDXF, resolvePoint, nbrAreas, gen, exportGeneralToGiraffe, arch, setMode, refreshPanels, S, G, cache, invalidate, renderAll, setTool, s2w, w2s, mutate, els, areaOf, polyArea, computeAreas, exportToGiraffe, importFromGiraffe, LIB, FURN, furnBlock, filletVertex, offsetRing, trimAt, enterBlock, exitBlock };
 
 </script>
 </body>
