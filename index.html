@@ -1,3 +1,4 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <html lang="pt-BR" class="light">
 <head>
@@ -353,7 +354,7 @@ dialog h2{margin:0 0 12px;font-size:16px;font-weight:600}
   <span class="coords" id="coords" aria-live="off">x 0,00 · y 0,00</span>
   <div class="typed-wrap"><label for="typed" id="typed-lbl">Medida</label><input class="inp" id="typed" type="text" inputmode="decimal" autocomplete="off" placeholder="digite…" aria-describedby="status-msg"></div>
   <span class="status-msg" id="status-msg" role="status" aria-live="polite"></span>
-  <span class="footer-ver" id="footer-ver">Beta - V35 · © 2026 Königsberger Vannucchi</span>
+  <span class="footer-ver" id="footer-ver">Beta - V36 · © 2026 Königsberger Vannucchi</span>
 </footer>
 </div>
 
@@ -395,7 +396,7 @@ dialog h2{margin:0 0 12px;font-size:16px;font-weight:600}
 </script>
 <script type="module">
 /* KV Manchas — Beta V30 · © 2026 Königsberger Vannucchi */
-const VERSION = 'V35';
+const VERSION = 'V36';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -3091,6 +3092,7 @@ async function importFromGiraffe() {
       const made = [];
       polys.forEach(pg => { let R = pg[0].map(conv); if (R.length > 2 && dist(R[0], R[R.length - 1]) < 1e-6) R.pop(); if (R.length >= 3) made.push(mkPoly(R, { usage, name: pr.name || '', st: { ...newStyle('room'), fill: col || '#cccccc', byUse: !!usage && !!usageColor(usage) }, guide: 0, src: { id: f.id ?? pr.id ?? null } })); });
       if (g.type === 'LineString') made.push(mkLine(g.coordinates.map(conv))); if (g.type === 'MultiLineString') g.coordinates.forEach(l => made.push(mkLine(l.map(conv))));
+      const sk = normColor(pr.stroke || pr.strokeColor); if (sk) made.forEach(e => { e.st = { ...e.st, stroke: sk }; });
       if (f.__block) (groups[f.__block.id] = groups[f.__block.id] || { name: f.__block.name, els: [] }).els.push(...made); else out.push(...made);
     });
     // seleções que eram blocos no Giraffe voltam como blocos do app
@@ -3115,7 +3117,7 @@ async function exportToGiraffe(all, asBlock = false) {
     const props = { layerId: 'default', sp_tag: 'kv-manchas', kvGroup: layer, kvManchas: { sheet: sh.id, el: p._top, name: p.name || '', role: p.role } };
     if (p.usage) props.usage = p.usage;
     // sem uso, ou quando pedido, leva as cores/linhas do app; com uso, o template do Giraffe define cor, pisos, linhas etc.
-    if (!p.usage || S.doc.settings.sendColors) { if (closed) props.color = effFill(p); if (p.st && p.st.stroke) props.strokeColor = p.st.stroke; }
+    if (!p.usage || S.doc.settings.sendColors) { if (closed) props.color = effFill(p); if (p.st && p.st.stroke) setStroke(props, p.st.stroke, !closed); }
     return { type: 'Feature', geometry, properties: props };
   }).filter(Boolean);
   if (asBlock) {
@@ -3127,6 +3129,8 @@ async function exportToGiraffe(all, asBlock = false) {
 }
 
 /* envio das manchas gerais (polígonos com furos de shaft) — substitui o envio anterior desta folha */
+/* cor do traço: padrão do Giraffe é `stroke`; `strokeColor` mantido igual por compatibilidade; linhas levam a mesma cor em `color` */
+function setStroke(props, c, isLine) { if (!c) return props; props.stroke = c; props.strokeColor = c; if (isLine) props.color = c; return props; }
 function rawSectionList() { try { const rs = G.state.get('rawSections'); const out = []; const walk = (v, d = 0) => { if (!v || d > 4) return; if (Array.isArray(v)) return v.forEach(x => walk(x, d + 1)); if (v.type === 'FeatureCollection') return walk(v.features, d + 1); if (v.geometry || v.properties) { out.push(v); return; } if (typeof v === 'object') Object.values(v).forEach(x => walk(x, d + 1)); }; walk(rs); return out; } catch (_) { return []; } }
 /* envio genérico de manchas (polígonos com furos) — substitui o envio anterior dos mesmos itens nesta folha */
 async function sendItemsToGiraffe(items, TAG, what, keySet) {
@@ -3140,6 +3144,7 @@ async function sendItemsToGiraffe(items, TAG, what, keySet) {
     const props = { layerId: 'default', sp_tag: TAG, kvManchas: { sheet: sh.id, kind: g.kind, group: g.key, name: g.label || g.name || '', part: pi } };
     if (g.usage) props.usage = g.usage;
     if ((S.doc.settings.sendColors || !g.usage) && g.color) props.color = g.color;
+    if ((S.doc.settings.sendColors || !g.usage) && g.stroke) setStroke(props, g.stroke, false);
     feats.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: rings }, properties: props });
   }));
   if (S.doc.settings.replaceGeneral !== false) {
@@ -3159,7 +3164,7 @@ async function exportGeneralToGiraffe(keys) {
 function viewManchasItems(onlySel) {
   const top = els().filter(e => !onlySel || S.sel.has(e.id)); const prims = expandList(top);
   const shafts = prims.filter(p => p.role === 'shaft' && p.closed && p.pts && p.pts.length >= 3).map(p => [closeR(flat(p))]); const pc = PCL();
-  return prims.filter(p => (p.role === 'room' || p.role === 'unit') && (p.closed || p.t === 'circle')).map(p => { let mp = [[closeR(cleanRing(flat(p)))]]; if (shafts.length && pc && p.role !== 'unit') { try { mp = pc.difference(mp, ...shafts); } catch (_) { } } return { key: 'm:' + p._top + ':' + p.id + ':' + ((p._chain || []).map(c => c.inst.id).join('/')), kind: p.role === 'unit' ? 'unidade' : isBalcony(p) ? 'varanda' : 'ambiente', name: p.name || '', usage: p.usage || '', color: effFill(p), mp }; }).filter(i => mpArea(i.mp) > 0.01);
+  return prims.filter(p => (p.role === 'room' || p.role === 'unit') && (p.closed || p.t === 'circle')).map(p => { let mp = [[closeR(cleanRing(flat(p)))]]; if (shafts.length && pc && p.role !== 'unit') { try { mp = pc.difference(mp, ...shafts); } catch (_) { } } return { key: 'm:' + p._top + ':' + p.id + ':' + ((p._chain || []).map(c => c.inst.id).join('/')), kind: p.role === 'unit' ? 'unidade' : isBalcony(p) ? 'varanda' : 'ambiente', name: p.name || '', usage: p.usage || '', color: effFill(p), stroke: (p.st && p.st.stroke) || '', mp }; }).filter(i => mpArea(i.mp) > 0.01);
 }
 /* vista Planta: pisos dos ambientes + paredes (sem uso) */
 function viewPlantaItems() {
@@ -3167,6 +3172,15 @@ function viewPlantaItems() {
   (A.su || []).forEach(u => items.push({ key: 'su:' + u._top + ':' + u.id, kind: 'unidade', name: u.name || '', usage: u.usage || '', color: usageColor(u.usage) || effFill(u), mp: [[closeR(cleanRing(flat(u)))]] }));
   const walls = (A.walls || []).concat(A.suWalls || []); if (walls.length) items.push({ key: 'walls', kind: 'parede', name: 'Paredes', usage: '', color: '#3b3b3b', mp: walls });
   return items;
+}
+/* feições do KV Manchas já no projeto: completa `stroke` a partir de `strokeColor` (e `color` das linhas); não altera mais nada */
+async function fixSentStrokes(quiet) {
+  const list = rawSectionList().filter(f => f && f.properties && String(f.properties.sp_tag || '').startsWith('kv-manchas'));
+  const todo = list.filter(f => { const p = f.properties; const isLine = p.kvManchas && p.kvManchas.role === 'line'; return p.strokeColor && (!p.stroke || (isLine && p.color !== p.strokeColor)); });
+  if (!todo.length) { if (!quiet) toast('Nenhuma feição precisa de ajuste: todas já têm a cor do traço em stroke'); return 0; }
+  let ok = 0, fail = 0;
+  for (const f of todo) { const p = f.properties; const isLine = p.kvManchas && p.kvManchas.role === 'line'; const np = { ...p, stroke: p.stroke || p.strokeColor }; if (isLine) np.color = p.strokeColor; try { await gInvoke('updateRawSection', [{ ...f, properties: np }], 10000); ok++; } catch (e) { fail++; console.warn('[KV Manchas] updateRawSection (stroke)', p.id ?? f.id, e); } }
+  toast(`Cor do traço completada em ${ok} feição(ões)${fail ? ` · ${fail} falha(s), veja o console` : ''}`, 6000); return ok;
 }
 async function exportViewToGiraffe(onlySel) {
   if (S.mode === 'geral') return exportGeneralToGiraffe(onlySel ? [...S.genSel] : null);
@@ -3205,10 +3219,11 @@ $('#cmd-giraffe').addEventListener('click', e => openMenu(e.currentTarget, '#men
   <button role="menuitem" data-g="org" ${G.on ? '' : 'disabled'}>${icon('map')}Reposicionar a folha no mapa (clicar onde fica o centro do desenho)</button><hr>
   <label class="chk" style="padding:0 16px"><input type="checkbox" id="g-colors" ${S.doc.settings.sendColors ? 'checked' : ''}>Enviar cores e linhas do app (ignora o template do uso)</label>
   <div style="padding:4px 16px"><label class="note" for="g-rot" style="display:block;margin:0 0 4px">Rotação da grade do mapa (°) — a vertical da grade do app vira esta direção</label><input class="inp num" id="g-rot" value="${fmt(S.doc.settings.mapRot || 0, 1)}" inputmode="decimal" style="width:100%"></div>
+  <button role="menuitem" data-g="fixstroke" ${G.on ? '' : 'disabled'}>${icon('refresh')}<span>Completar cor do traço (stroke) nas feições já enviadas</span></button>
   <button role="menuitem" data-g="diag" ${G.on ? '' : 'disabled'}>${icon('file')}Diagnóstico (baixar JSON para suporte)</button>
   <div style="padding:4px 16px 8px"><label class="note" for="g-layer" style="display:block;margin:0 0 4px">Grupo / marcador das feições enviadas</label><input class="inp" id="g-layer" style="width:100%" value="${esc(S.doc.settings.giraffeLayer || 'KV Manchas')}"></div>
   ${G.on ? '' : '<p class="note" style="padding:0 16px">Abra este app como painel dentro do Giraffe para copiar elementos entre o mapa e a folha.</p>'}`, m => {
-  $$('[data-g]', m).forEach(b => b.addEventListener('click', () => { const k = b.dataset.g; closeMenus(); if (k === 'imp') importFromGiraffe(); if (k === 'exs') exportToGiraffe(false); if (k === 'exa') exportToGiraffe(true); if (k === 'exb') exportToGiraffe(false, true); if (k === 'org') pickOrigin(); if (k === 'diag') giraffeDiagnostics(); if (k === 'gen') exportGeneralToGiraffe(); if (k === 'gens') exportGeneralToGiraffe([...S.genSel]); if (k === 'view') exportViewToGiraffe(false); if (k === 'views') exportViewToGiraffe(true); }));
+  $$('[data-g]', m).forEach(b => b.addEventListener('click', () => { const k = b.dataset.g; closeMenus(); if (k === 'imp') importFromGiraffe(); if (k === 'exs') exportToGiraffe(false); if (k === 'exa') exportToGiraffe(true); if (k === 'exb') exportToGiraffe(false, true); if (k === 'org') pickOrigin(); if (k === 'diag') giraffeDiagnostics(); if (k === 'gen') exportGeneralToGiraffe(); if (k === 'gens') exportGeneralToGiraffe([...S.genSel]); if (k === 'view') exportViewToGiraffe(false); if (k === 'fixstroke') fixSentStrokes(); if (k === 'views') exportViewToGiraffe(true); }));
   $('#g-repl', m).addEventListener('change', ev => { S.doc.settings.replaceGeneral = ev.target.checked; scheduleSave(); });
   $('#g-colors', m).addEventListener('change', ev => { S.doc.settings.sendColors = ev.target.checked; scheduleSave(); });
   $('#g-rot', m).addEventListener('change', ev => { const v = parseNum(ev.target.value); if (isFinite(v)) S.doc.settings.mapRot = v; scheduleSave(); });
@@ -3391,8 +3406,10 @@ async function init() {
   document.addEventListener('visibilitychange', () => { if (document.hidden && $('#save-state').dataset.s === 'pend') saveNow(true); });
 }
 init();
-window.__km = { saveNow: (...a) => saveNow(...a), exportViewToGiraffe, viewManchasItems, viewPlantaItems, parseDXF, dxfPrims, doImportDXF, resolvePoint, nbrAreas, gen, exportGeneralToGiraffe, arch, setMode, refreshPanels, S, G, cache, invalidate, renderAll, setTool, s2w, w2s, mutate, els, areaOf, polyArea, computeAreas, exportToGiraffe, importFromGiraffe, LIB, FURN, furnBlock, filletVertex, offsetRing, trimAt, enterBlock, exitBlock };
+window.__km = { exportToGiraffe: (...a) => exportToGiraffe(...a), fixSentStrokes, saveNow: (...a) => saveNow(...a), exportViewToGiraffe, viewManchasItems, viewPlantaItems, parseDXF, dxfPrims, doImportDXF, resolvePoint, nbrAreas, gen, exportGeneralToGiraffe, arch, setMode, refreshPanels, S, G, cache, invalidate, renderAll, setTool, s2w, w2s, mutate, els, areaOf, polyArea, computeAreas, exportToGiraffe, importFromGiraffe, LIB, FURN, furnBlock, filletVertex, offsetRing, trimAt, enterBlock, exitBlock };
 
 </script>
 </body>
 </html>
+
+</body></html>
